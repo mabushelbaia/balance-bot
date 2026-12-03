@@ -1,0 +1,57 @@
+/* Brand colours come from lab.config.mts (config.mts adds them to the page head). */
+
+/* Push the last two sidebar groups (Downloads, Documentation) to the bottom. */
+.VPSidebar .nav {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.VPSidebar .nav > .group:nth-last-child(2) {
+  margin-top: auto;
+}
+
+/* VitePress leaves 6rem under the sidebar and 1.5rem under the last group,
+   which floats the bottom groups off the edge. Sit them on it instead. */
+.Layout .VPSidebar {
+  padding-bottom: 1rem;
+}
+
+.VPSidebar .nav > .group:last-child .VPSidebarItem.level-0 {
+  padding-bottom: 0;
+}
+
+/* Figures and Keil screenshots are the point of these pages, so give them
+   a frame and a light backdrop that survives dark mode. */
+.vp-doc img {
+  border-radius: 8px;
+  border: 1px solid var(--vp-c-divider);
+  background: #fff;
+  margin: 0 auto;
+}
+/* Home hero image: the balancing robot (public/images/hero-*.svg). It rocks about its axle
+   inside the SVG, so the image itself stays still. No glow behind it. */
+.VPHero .image-bg {
+  display: none;
+}
+.VPHero .image-src {
+  max-width: 13rem;
+  max-height: 16rem;
+}
+@media (min-width: 640px) {
+  .VPHero .image-src { max-width: 16rem; max-height: 20rem; }
+}
+@media (min-width: 960px) {
+  .VPHero .image-src { max-width: 20rem; max-height: 25rem; }
+}
+
+/* <ExperimentList>: the Experiment Navigator table; experiments still to come are greyed */
+.vp-doc .exp-list td:first-child { text-align: center; font-variant-numeric: tabular-nums }
+.vp-doc .exp-list tr.planned td { color: var(--vp-c-text-3) }
+
+/* Highlighted code lines (e.g. a starter program's TODO lines): VitePress's default tint is
+   faint, so use the brand colour with a bar on the left, visible in both themes */
+.vp-doc div[class*='language-'] .line.highlighted {
+  background-color: color-mix(in srgb, var(--vp-c-brand-1) 16%, transparent);
+  box-shadow: inset 3px 0 0 var(--vp-c-brand-1);
+}

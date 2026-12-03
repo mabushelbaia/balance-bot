@@ -1,0 +1,77 @@
+// The balance loop. The robot is an inverted pendulum on wheels: to stop it falling forward, the
+// wheels must accelerate forward, under it. The loop sets a wheel acceleration from the tilt and
+// how fast it's changing,
+//   acceleration = kp × angle + kd × rate
+// and integrates it into the speed target for Step 8's wheel loop. The wheel loop makes the motors
+// follow that speed whatever the battery voltage and friction, so kp and kd only have to deal with
+// the pendulum.
+#include "battery.h"
+#include "balance.h"
+#include "settings.h"
+#include "tilt.h"
+#include "wheel.h"
+
+#define DT  (1.0f / BALANCE_HZ)
+
+static volatile int state;
+static volatile float speed;
+static volatile uint32_t falls;
+static uint32_t upright_ticks;
+
+static float clip(float x, float lo, float hi) { return x < lo ? lo : x > hi ? hi : x; }
+
+void balance_start(void)
+{
+	upright_ticks = 0;
+	falls = 0;
+	state = BAL_WAIT;
+}
+
+void balance_stop(void)
+{
+	state = BAL_OFF;
+	wheel_off();
+}
+
+static void give_up(void)
+{
+	wheel_off();
+	upright_ticks = 0;
+	state = BAL_WAIT;                // Pick it up again and it starts over
+}
+
+void balance_tick(void)
+{
+	if (state == BAL_OFF) return;
+	float angle = tilt_angle();
+
+	if (!tilt_ok() || battery_state() == BATT_DEAD)
+	{
+		if (state == BAL_RUN) give_up();
+		return;
+	}
+
+	if (state == BAL_WAIT)
+	{
+		float a = angle < 0 ? -angle : angle;
+		upright_ticks = a < BALANCE_START_DEG ? upright_ticks + 1 : 0;
+		if (upright_ticks < BALANCE_START_MS * BALANCE_HZ / 1000) return;
+		speed = 0.0f;
+		state = BAL_RUN;
+	}
+
+	if (angle > TILT_FALLEN || angle < -TILT_FALLEN)
+	{
+		falls++;
+		give_up();
+		return;
+	}
+
+	float accel = cfg.kp * angle + cfg.kd * tilt_rate();
+	speed = clip(speed + accel * DT, -WHEEL_MAX_MMPS, WHEEL_MAX_MMPS);
+	wheel_speed(speed, speed);
+}
+
+int balance_state(void)       { return state; }
+float balance_speed(void)     { return speed; }
+uint32_t balance_falls(void)  { return falls; }
